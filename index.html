@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>رواية الغريب</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #2c3e50;
+            --accent-color: #2563eb;
+            --control-bg: #f8f9fa;
+            --font-size-base: 18px;
+            --modal-bg: rgba(0, 0, 0, 0.5);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #1a1a1a;
+                --text-color: #e2e8f0;
+                --accent-color: #60a5fa;
+                --control-bg: #1e1e1e;
+                --modal-bg: rgba(255, 255, 255, 0.1);
+            }
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.8;
+            transition: background 0.3s, color 0.3s;
+            overflow-x: hidden;
+            padding-bottom: 100px;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            position: sticky;
+            top: 0;
+            background: var(--bg-color);
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #ccc;
+            z-index: 100;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            flex-wrap: wrap; 
+            gap: 10px;
+        }
+
+        .novel-title-bar {
+            font-weight: bold;
+            color: var(--accent-color);
+            font-size: 1rem;
+            flex-grow: 1;
+            text-align: center;
+        }
+
+        .info-group {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            font-size: 0.8rem;
+        }
+
+        .font-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        /* تنسيق الأزرار */
+        .icon-btn {
+            width: 32px; height: 32px; border-radius: 50%;
+            border: 1px solid var(--text-color);
+            background: transparent; color: var(--text-color);
+            font-weight: bold; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem;
+            text-decoration: none; 
+            transition: all 0.2s ease;
+        }
+        
+        .menu-btn {
+            background-color: var(--control-bg);
+        }
+
+        /* === زر الرابط الخارجي === */
+        .external-link-btn {
+            color: #fff;
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+            /* لا يوجد ظل ولا حركة للإطار هنا */
+        }
+
+        /* === تحريك الأيقونة الداخلية فقط === */
+        .external-link-btn .btn-icon {
+            display: inline-block; /* ضروري عشان الـ transform يخدم */
+            animation: iconPulse 1s infinite alternate ease-in-out;
+        }
+
+        @keyframes iconPulse {
+            from { transform: scale(0.9); }
+            to { transform: scale(1.0); } /* تكبير الأيقونة فقط */
+        }
+
+        #read-count-display { font-size: 0.7rem; color: #64748b; }
+
+        .reader-container {
+            max-width: 800px; margin: 0 auto; padding: 20px;
+            display: flex; flex-direction: column;
+        }
+
+        h1 { font-size: 1.5rem; margin: 20px 0 5px 0; color: var(--accent-color); }
+        .meta-info { font-size: 0.85rem; color: gray; margin-bottom: 25px; display: block; }
+        
+        #novel-content {
+            font-size: var(--font-size-base);
+            text-align: justify;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .controls {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background-color: var(--control-bg);
+            padding: 15px 20px; display: flex; gap: 15px;
+            border-top: 1px solid #ccc; z-index: 1000;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+        }
+
+        .nav-btn {
+            background-color: var(--accent-color); color: white;
+            border: none; padding: 12px; border-radius: 8px;
+            font-size: 1rem; cursor: pointer; flex: 1; font-weight: bold;
+        }
+        .nav-btn:disabled { background-color: #cbd5e1; cursor: not-allowed; opacity: 0.7; }
+
+        /* === ستايل الفهرس (Menu Modal) === */
+        #toc-modal {
+            display: none;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: var(--modal-bg);
+            z-index: 2000;
+            align-items: center; justify-content: center;
+            backdrop-filter: blur(3px);
+        }
+
+        .modal-content {
+            background-color: var(--bg-color); color: var(--text-color);
+            width: 90%; max-width: 400px; max-height: 80vh;
+            border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            display: flex; flex-direction: column; overflow: hidden;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .modal-header {
+            padding: 15px; border-bottom: 1px solid #ccc;
+            display: flex; justify-content: space-between; align-items: center;
+            background-color: var(--control-bg);
+        }
+
+        .modal-header h3 { margin: 0; font-size: 1.1rem; }
+
+        .close-btn {
+            background: none; border: none; font-size: 1.5rem;
+            color: var(--text-color); cursor: pointer; padding: 0 10px;
+        }
+
+        .chapter-list { list-style: none; padding: 0; margin: 0; overflow-y: auto; }
+
+        .chapter-item {
+            padding: 15px; border-bottom: 1px solid #eee;
+            cursor: pointer; transition: background 0.2s; font-size: 0.95rem;
+        }
+
+        .chapter-item:hover { background-color: var(--control-bg); }
+        .chapter-item.active { 
+            background-color: var(--accent-color); color: white; 
+            border-left: 5px solid darkblue;
+        }
+
+        @media (max-width: 350px) {
+            .toolbar { justify-content: center; text-align: center; }
+            .novel-title-bar { width: 100%; order: -1; margin-bottom: 5px; }
+            .info-group { flex-direction: row; gap: 10px; align-items: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- الفهرس (مخفي) -->
+    <div id="toc-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>فهرس الفصول</h3>
+                <button class="close-btn" onclick="toggleMenu()">×</button>
+            </div>
+            <ul id="chapter-list-container" class="chapter-list"></ul>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <div class="info-group">
+            <span id="chapter-indicator" style="font-weight:bold;">1 / 10</span>
+            <span id="read-count-display"></span>
+        </div>
+        <div class="novel-title-bar">رواية الغريب</div>
+        <div class="font-controls">
+            
+            <!-- زر الرابط الخارجي (الإطار ثابت والأيقونة تتحرك) -->
+            <a href="https://google.com" target="_blank" class="icon-btn external-link-btn" title="رابط خارجي">
+                <span class="btn-icon">🔗</span>
+            </a>
+
+            <!-- زر القائمة -->
+            <button class="icon-btn menu-btn" onclick="toggleMenu()">☰</button>
+            <button class="icon-btn" onclick="adjustFont(-2)">A-</button>
+            <button class="icon-btn" onclick="adjustFont(2)">A+</button>
+        </div>
+    </div>
+
+    <div class="reader-container">
+        <header>
+            <h1 id="chapter-title">...</h1>
+            <span id="chapter-subtitle" class="meta-info">...</span>
+        </header>
+
+        <div id="novel-content"></div>
+    </div>
+
+    <div class="controls">
+        <button id="prev-btn" class="nav-btn" onclick="changeChapter(-1)">السابق</button>
+        <button id="next-btn" class="nav-btn" onclick="changeChapter(1)">التالي</button>
+    </div>
+
+    <script>
+        const novelData = [
+            { title: "الفصل الأول: رسالة من الماضي", subtitle: "بداية الرحلة في ليلة ممطرة", text: `كانت الساعة تشير إلى الثالثة صباحاً...` },
+            { title: "الفصل الثاني: القبو المظلم", subtitle: "ما وجده عمر تحت الأرض", text: `وصل عمر إلى المنزل القديم...` },
+            { title: "الفصل الثالث: الهروب", subtitle: "سباق ضد المجهول", text: `أطفأ عمر مصباح هاتفه...` },
+            { title: "الفصل الرابع: المكتبة المنسية", subtitle: "البحث عن الكتاب المفقود", text: `بعد أن استجمع قواه...` },
+            { title: "الفصل الخامس: صفقة مع الشيطان", subtitle: "لقاء الأعور في القصبة", text: `كانت القصبة تعج بالحياة...` },
+            { title: "الفصل السادس: لغز الصفحات البيضاء", subtitle: "السر يكمن في الدماء", text: `عاد عمر إلى سيارته...` },
+            { title: "الفصل السابع: المواجهة في السقالة", subtitle: "الغروب الأحمر", text: `كانت الشمس تغرق...` },
+            { title: "الفصل الثامن: مدينة الظلال", subtitle: "تحت شوارع المدينة", text: `كان الظلام دامساً...` },
+            { title: "الفصل التاسع: لغز الحارس", subtitle: "الذكاء أقوى من القوة", text: `تراجع عمر والعم منصور...` },
+            { title: "الفصل العاشر: النهاية والبداية", subtitle: "العودة إلى النور", text: `ركض الثلاثة نحو مخرج الطوارئ...` }
+        ];
+
+        let currentChapter = 0;
+        let currentFontSize = parseInt(localStorage.getItem('userFontSize')) || 18;
+        
+        const contentEl = document.getElementById('novel-content');
+        const titleEl = document.getElementById('chapter-title');
+        const subtitleEl = document.getElementById('chapter-subtitle');
+        const indicatorEl = document.getElementById('chapter-indicator');
+        const readCountDisplay = document.getElementById('read-count-display');
+        const root = document.documentElement;
+        const modal = document.getElementById('toc-modal');
+        const listContainer = document.getElementById('chapter-list-container');
+
+        root.style.setProperty('--font-size-base', `${currentFontSize}px`);
+
+        function buildMenu() {
+            listContainer.innerHTML = '';
+            novelData.forEach((chapter, index) => {
+                const li = document.createElement('li');
+                li.className = `chapter-item ${index === currentChapter ? 'active' : ''}`;
+                li.textContent = chapter.title;
+                li.onclick = () => {
+                    currentChapter = index;
+                    render();
+                    toggleMenu();
+                };
+                listContainer.appendChild(li);
+            });
+        }
+
+        function toggleMenu() {
+            if (modal.style.display === 'flex') {
+                modal.style.display = 'none';
+            } else {
+                buildMenu();
+                modal.style.display = 'flex';
+            }
+        }
+
+        modal.onclick = (e) => {
+            if (e.target === modal) toggleMenu();
+        }
+
+        function displayReadCount() {
+            const count = parseInt(localStorage.getItem('novelReadCount')) || 0;
+            if (count > 0) readCountDisplay.textContent = `ختم القصة: ${count}`;
+            else readCountDisplay.textContent = ``;
+        }
+
+        function render() {
+            const chapter = novelData[currentChapter];
+            titleEl.textContent = chapter.title;
+            subtitleEl.textContent = chapter.subtitle;
+            contentEl.textContent = chapter.text;
+            indicatorEl.textContent = `${currentChapter + 1} / ${novelData.length}`;
+            document.getElementById('prev-btn').disabled = (currentChapter === 0);
+            
+            const nextBtn = document.getElementById('next-btn');
+            if (currentChapter === novelData.length - 1) {
+                nextBtn.textContent = "إعادة القراءة";
+                nextBtn.onclick = () => { 
+                    let count = parseInt(localStorage.getItem('novelReadCount')) || 0;
+                    count++;
+                    localStorage.setItem('novelReadCount', count);
+                    displayReadCount();
+                    currentChapter = 0; 
+                    render(); 
+                    window.scrollTo(0,0); 
+                };
+            } else {
+                nextBtn.textContent = "التالي";
+                nextBtn.onclick = () => changeChapter(1);
+            }
+
+            localStorage.setItem('lastChapter', currentChapter);
+            window.scrollTo(0, 0);
+        }
+
+        function changeChapter(dir) {
+            currentChapter += dir;
+            render();
+        }
+
+        function adjustFont(amount) {
+            currentFontSize += amount;
+            if (currentFontSize < 12) currentFontSize = 12;
+            if (currentFontSize > 32) currentFontSize = 32;
+            root.style.setProperty('--font-size-base', `${currentFontSize}px`);
+            localStorage.setItem('userFontSize', currentFontSize);
+        }
+
+        const savedChapter = localStorage.getItem('lastChapter');
+        if (savedChapter) currentChapter = parseInt(savedChapter);
+        
+        displayReadCount();
+        render();
+    </script>
+</body>
+</html>
